@@ -1,0 +1,166 @@
+openapi: 3.1.0
+info:
+  title: ValuGrid API
+  version: 0.1.0
+  description: |
+    Assessment application API. Money is serialized as decimal strings.
+    Browser routes use a JWT; external integrations use an API key.
+servers:
+  - url: http://127.0.0.1:5000
+paths:
+  /api/health:
+    get:
+      security: []
+      summary: API liveness
+      responses:
+        '200':
+          description: API process is running
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { const: ok }
+                  service: { const: valugrid-api }
+  /api/health/db:
+    get:
+      security: []
+      summary: Database readiness using SELECT 1
+      responses:
+        '200': { description: Database connected }
+        '503': { description: Database unavailable }
+  /api/auth/login:
+    post:
+      security: []
+      summary: Create a two-hour session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 12 }
+      responses:
+        '200': { description: JWT and current user }
+        '400': { description: Invalid request }
+        '401': { description: Invalid login }
+  /api/auth/logout:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Revoke current session token in this process
+      responses:
+        '204': { description: Session revoked }
+        '401': { description: Invalid session }
+  /api/auth/me:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Return current user
+      responses:
+        '200': { description: Current user }
+        '401': { description: Invalid session }
+  /api/inventory/projects:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List projects visible to caller
+      responses:
+        '200': { description: Projects with permitted towers and phases }
+  /api/inventory/units:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Search and paginate units
+      parameters:
+        - { in: query, name: projectId, schema: { type: integer } }
+        - { in: query, name: towerId, schema: { type: integer } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1 } }
+        - { in: query, name: floorNumber, schema: { type: integer } }
+        - { in: query, name: bhk, schema: { type: string } }
+        - { in: query, name: status, schema: { type: string } }
+        - { in: query, name: facing, schema: { type: string } }
+        - { in: query, name: view, schema: { type: string } }
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: min, schema: { type: string } }
+        - { in: query, name: max, schema: { type: string } }
+      responses:
+        '200': { description: Paginated, role-filtered units }
+        '401': { description: Authentication required }
+  /api/studio/book:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Create a transaction-safe booking
+      description: Sales representatives and administrators may book; managers may not.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [unitId, priceId, chargeId, buyer, plan]
+              properties:
+                unitId: { type: integer }
+                priceId: { type: integer }
+                chargeId: { type: integer }
+                discountId: { type: integer }
+                deal: { type: string }
+                buyer:
+                  type: object
+                  required: [name, email, phone]
+                  properties:
+                    name: { type: string }
+                    email: { type: string, format: email }
+                    phone: { type: string, pattern: '^\+91[0-9]{10}$' }
+                plan:
+                  type: string
+                  enum: [Construction linked, Down payment, Milestone]
+      responses:
+        '201': { description: Booking reference and immutable snapshot }
+        '400': { description: Invalid request }
+        '401': { description: Authentication required }
+        '403': { description: Booking not permitted }
+        '409': { description: Unit or price conflict }
+  /api/external/projects/{projectCode}/units:
+    get: {"summary":"List released units","security":[{"integrationKey":[]}],"parameters":[{"in":"path","name":"projectCode","required":true,"schema":{"type":"string"}},{"in":"query","name":"limit","schema":{"type":"integer","minimum":1}},{"in":"query","name":"offset","schema":{"type":"integer","minimum":0}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object"},"example":{"projectCode":"PRJ-001","nextOffset":null,"units":[{"unitCode":"T1-0504","status":"AVAILABLE"}]}}}},"400":{"description":"Invalid request"},"401":{"description":"Authentication required"},"404":{"description":"Project or visible record not found"},"409":{"description":"State, approval, price or uniqueness conflict"},"503":{"description":"Integration not configured"}}}
+  /api/external/projects/{projectCode}/units/{unitCode}:
+    get: {"summary":"Look up a released unit","security":[{"integrationKey":[]}],"parameters":[{"in":"path","name":"projectCode","required":true,"schema":{"type":"string"}},{"in":"path","name":"unitCode","required":true,"schema":{"type":"string"}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object"},"example":{"projectCode":"PRJ-001","unitCode":"T1-0504","status":"AVAILABLE"}}}},"400":{"description":"Invalid request"},"401":{"description":"Authentication required"},"404":{"description":"Project or visible record not found"},"409":{"description":"State, approval, price or uniqueness conflict"},"503":{"description":"Integration not configured"}}}
+  /api/external/projects/{projectCode}/units/{unitCode}/price:
+    get: {"summary":"Get current prices, IDs and components","security":[{"integrationKey":[]}],"parameters":[{"in":"path","name":"projectCode","required":true,"schema":{"type":"string"}},{"in":"path","name":"unitCode","required":true,"schema":{"type":"string"}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object"},"example":{"projectCode":"PRJ-001","unitCode":"T1-0504","priceId":42,"chargeId":1,"policyId":1,"currency":"INR","listPrice":"6500000.00"}}}},"400":{"description":"Invalid request"},"401":{"description":"Authentication required"},"404":{"description":"Project or visible record not found"},"409":{"description":"State, approval, price or uniqueness conflict"},"503":{"description":"Integration not configured"}}}
+  /api/external/projects/{projectCode}/holds:
+    post: {"summary":"Hold a released unit for a buyer phone","security":[{"integrationKey":[]}],"parameters":[{"in":"path","name":"projectCode","required":true,"schema":{"type":"string"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object"},"example":{"unitCode":"T1-0504","buyerPhone":"+919000000001"}}}},"responses":{"201":{"description":"Success","content":{"application/json":{"schema":{"type":"object"},"example":{"projectCode":"PRJ-001","unitCode":"T1-0504","status":"ON_HOLD","expiresAt":"2026-12-21T12:00:00Z"}}}},"400":{"description":"Invalid request"},"401":{"description":"Authentication required"},"404":{"description":"Project or visible record not found"},"409":{"description":"State, approval, price or uniqueness conflict"},"503":{"description":"Integration not configured"}}}
+  /api/external/projects/{projectCode}/bookings:
+    get: {"summary":"List bookings owned by the integration sales account","security":[{"integrationKey":[]}],"parameters":[{"in":"path","name":"projectCode","required":true,"schema":{"type":"string"}},{"in":"query","name":"limit","schema":{"type":"integer","minimum":1}},{"in":"query","name":"offset","schema":{"type":"integer","minimum":0}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object"},"example":{"projectCode":"PRJ-001","nextOffset":null,"bookings":[{"unitCode":"T1-0504","reference":"VG-example","snapshot":{"list":"6500000.00"}}]}}}},"400":{"description":"Invalid request"},"401":{"description":"Authentication required"},"404":{"description":"Project or visible record not found"},"409":{"description":"State, approval, price or uniqueness conflict"},"503":{"description":"Integration not configured"}}}
+    post: {"summary":"Book a unit using the same transaction as the browser","security":[{"integrationKey":[]}],"parameters":[{"in":"path","name":"projectCode","required":true,"schema":{"type":"string"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object"},"example":{"unitCode":"T1-0504","buyerPhone":"+919000000001","priceId":42,"chargeId":1}}}},"responses":{"201":{"description":"Success","content":{"application/json":{"schema":{"type":"object"},"example":{"projectCode":"PRJ-001","unitCode":"T1-0504","reference":"VG-example","snapshot":{"list":"6500000.00"}}}}},"400":{"description":"Invalid request"},"401":{"description":"Authentication required"},"404":{"description":"Project or visible record not found"},"409":{"description":"State, approval, price or uniqueness conflict"},"503":{"description":"Integration not configured"}}}
+  /api/external/projects/{projectCode}/discount-requests:
+    get: {"summary":"List discount requests owned by the integration sales account","security":[{"integrationKey":[]}],"parameters":[{"in":"path","name":"projectCode","required":true,"schema":{"type":"string"}},{"in":"query","name":"limit","schema":{"type":"integer","minimum":1}},{"in":"query","name":"offset","schema":{"type":"integer","minimum":0}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object"},"example":{"projectCode":"PRJ-001","nextOffset":null,"requests":[{"unitCode":"T1-0504","id":7,"status":"PENDING"}]}}}},"400":{"description":"Invalid request"},"401":{"description":"Authentication required"},"404":{"description":"Project or visible record not found"},"409":{"description":"State, approval, price or uniqueness conflict"},"503":{"description":"Integration not configured"}}}
+    post: {"summary":"Request a discount under the standard role limits","security":[{"integrationKey":[]}],"parameters":[{"in":"path","name":"projectCode","required":true,"schema":{"type":"string"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object"},"example":{"unitCode":"T1-0504","priceId":42,"policyId":1,"percent":"2.00","deal":"LEAD-104","reason":"NEGOTIATION"}}}},"responses":{"201":{"description":"Success","content":{"application/json":{"schema":{"type":"object"},"example":{"projectCode":"PRJ-001","unitCode":"T1-0504","id":7,"status":"PENDING","authority":"MANAGER"}}}},"400":{"description":"Invalid request"},"401":{"description":"Authentication required"},"404":{"description":"Project or visible record not found"},"409":{"description":"State, approval, price or uniqueness conflict"},"503":{"description":"Integration not configured"}}}
+  /api/exchange/inventory:
+    post: {"summary":"Import blocked inventory from raw text/csv (admin)","security":[{"bearerAuth":[]}],"requestBody":{"required":true,"content":{"text/csv":{"schema":{"type":"string"},"example":"projectCode,towerNumber,phaseSequence,floorNumber,unitNumber,bhk,carpetArea,facing,view,isCorner\nPRJ-001,1,1,11,1,2,1010,East,River,false"}}},"responses":{"201":{"description":"Success","content":{"application/json":{"schema":{"type":"object"},"example":{"imported":1}}}},"400":{"description":"Invalid request"},"401":{"description":"Authentication required"},"403":{"description":"Role not permitted"},"404":{"description":"Project or visible record not found"},"409":{"description":"State, approval, price or uniqueness conflict"}}}
+  /api/exchange/bookings:
+    get: {"summary":"Download booking snapshots as text/csv (manager/admin)","security":[{"bearerAuth":[]}],"parameters":[{"in":"query","name":"projectCode","schema":{"type":"string"}}],"responses":{"200":{"description":"Success","content":{"text/csv":{"schema":{"type":"string"},"example":"reference,projectCode,tower,unitCode,bookedAt,cancelledAt,status,plan,listPrice,discount,realisedPrice,total,repEmail\nVG-example,PRJ-001,Tower 1,T1-0504,2026-12-21T10:00:00Z,,BOOKED,Milestone,6500000.00,0.00,6500000.00,7413000.00,sales1@example.com"}}},"400":{"description":"Invalid request"},"401":{"description":"Authentication required"},"403":{"description":"Role not permitted"},"404":{"description":"Project or visible record not found"},"409":{"description":"State, approval, price or uniqueness conflict"}}}
+webhooks:
+  valugridEvent:
+    post:
+      summary: Committed ValuGrid business event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, event, occurredAt, data]
+              properties:
+                id: { type: string }
+                event: { enum: [unit.status_changed, booking.created, price.changed, discount.approved, discount.rejected] }
+                occurredAt: { type: string, format: date-time }
+                data: { type: object }
+            example: { id: vg-14, event: booking.created, occurredAt: "2026-12-21T10:00:00Z", data: { projectCode: PRJ-001, unitCode: T1-0504, bookingReference: VG-example } }
+      responses:
+        "204": { description: Acknowledged }
+components:
+  securitySchemes:
+    integrationKey: { type: apiKey, in: header, name: X-API-Key }
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

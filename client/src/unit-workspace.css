@@ -1,0 +1,12 @@
+.explorer-shell .unit-feedback { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem 1rem; border: 1px solid; border-radius: 12px; margin: 12px 0; font-weight: 650; overflow-wrap: anywhere; }
+.explorer-shell .unit-feedback button { flex: 0 0 auto; background: transparent; color: inherit; border-color: currentColor; min-height: 36px; }
+.explorer-shell .unit-feedback-success { color: #145643; background: #e9f7ef; border-color: #a8d1c0; }
+.explorer-shell .unit-feedback-error { color: #8b201c; background: #fff0eb; border-color: #e8b5ac; }
+.explorer-shell .unit-context { margin: 10px 0 14px; color: #4f6571; font-size: 14px; }
+.explorer-shell .unit-next-steps { border-top: 1px solid #d9e3df; margin-top: 16px; padding-top: 12px; }
+.explorer-shell .unit-next-steps h3 { margin: 0 0 8px; font-size: 16px; color: #153745; }
+.explorer-shell .unit-next-steps details { margin-bottom: 8px; }
+.explorer-shell .unit-next-steps summary { min-height: 40px; padding: 8px 4px; color: #086155; font-weight: 700; cursor: pointer; }
+.explorer-shell .unit-command .unit-quick-filters { flex-wrap: wrap; }
+@media (max-width: 580px) { .explorer-shell .unit-feedback { flex-wrap: wrap; } }
+

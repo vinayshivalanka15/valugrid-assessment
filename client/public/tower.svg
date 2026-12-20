@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 500">
+  <defs>
+    <pattern id="grid" width="48" height="24" patternUnits="userSpaceOnUse">
+      <path d="M0 0L48 24M0 24L48 0" stroke="#FFFDFC" opacity=".12" fill="none"/>
+    </pattern>
+    <g id="floor" stroke="#194E48" stroke-linejoin="round">
+      <path fill="#EFE8DC" d="M0 0l120 60v30L0 30Z"/>
+      <path fill="#45887D" d="M120 60l96-48v30l-96 48Z"/>
+      <path fill="#A4CEC1" d="M6 9l108 54v17L6 26Z"/>
+      <path d="M24 18v17m24-5v17m24-5v17m24-5v17M144 48v30m24-42v30m24-42v30" />
+      <path fill="#FFFDFC" d="M0 0l96-48 120 60-96 48Z"/>
+    </g>
+    <g id="block">
+      <use href="#floor" y="60"/><use href="#floor" y="30"/><use href="#floor"/>
+    </g>
+  </defs>
+  <path fill="url(#grid)" d="M0 72L144 0H480V408L296 500H0Z"/>
+  <path stroke="#A69A8E" stroke-dasharray="5 5" fill="none" d="M24 336L312 480M144 468L456 312M144 24V432M360 24V444"/>
+  <use href="#block" x="144" y="270"/><use href="#block" x="144" y="180"/>
+  <use href="#block" x="144" y="90"/>
+  <path fill="#62AA9C" stroke="#194E48" d="M174 90l66-33 90 45-66 33Z"/>
+  <use href="#block" x="48" y="294"/>
+  <path stroke="#194E48" fill="#C8DECF" d="M72 294l72-36 96 48-72 36Z"/>
+</svg>

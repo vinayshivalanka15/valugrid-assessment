@@ -1,0 +1,26 @@
+{
+  "name": "valugrid-client",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "react-router": "^7",
+    "lucide-react": "latest",
+    "axios": "^1"
+  },
+  "devDependencies": {
+    "typescript": "^5.9",
+    "@types/node": "^24",
+    "vite": "^8",
+    "@vitejs/plugin-react": "^6",
+    "tailwindcss": "^4",
+    "@tailwindcss/vite": "^4",
+    "@types/react": "^19",
+    "@types/react-dom": "^19"
+  }
+}

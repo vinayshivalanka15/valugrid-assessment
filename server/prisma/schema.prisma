@@ -1,0 +1,266 @@
+generator client {
+  previewFeatures     = ["partialIndexes"]
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum InventoryStatus {
+  BLOCKED
+  AVAILABLE
+  ON_HOLD
+  BOOKED
+  CANCELLED
+}
+
+enum ReleaseStatus {
+  PENDING
+  RELEASED
+}
+
+enum HoldStatus {
+  ACTIVE
+  EXPIRED
+  RELEASED
+  CONVERTED
+}
+
+model Project {
+  developer String         @default("Independent developer")
+  id        Int            @id @default(autoincrement())
+  code      String         @unique
+  name      String
+  location  String
+  createdAt DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime       @updatedAt @db.Timestamptz(3)
+  towers    Tower[]
+  phases    ReleasePhase[]
+}
+
+model Tower {
+  rateHistory   TowerRate[]
+  floorRise     Decimal     @default(0) @db.Decimal(14, 2)
+  towerPremium  Decimal     @default(0) @db.Decimal(14, 2)
+  cornerPremium Decimal     @default(0) @db.Decimal(14, 2)
+  viewPremiums  Json        @default("{}")
+  threshold     Int         @default(5)
+  stepRate      Decimal     @default(0) @db.Decimal(14, 2)
+  progress      Int         @default(0)
+  revision      Int         @default(1)
+  id            Int         @id @default(autoincrement())
+  projectId     Int
+  project       Project     @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  number        Int
+  name          String
+  baseRate      Decimal     @db.Decimal(14, 2)
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+  units         Unit[]
+
+  @@unique([projectId, id])
+  @@unique([projectId, number])
+}
+
+model ReleasePhase {
+  releaseMethod      String?
+  releasedById       Int?
+  id                 Int           @id @default(autoincrement())
+  projectId          Int
+  project            Project       @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  name               String
+  sequence           Int
+  status             ReleaseStatus @default(PENDING)
+  autoReleasePercent Decimal?      @db.Decimal(5, 2)
+  releasedAt         DateTime?     @db.Timestamptz(3)
+  createdAt          DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime      @updatedAt @db.Timestamptz(3)
+  units              Unit[]
+
+  @@unique([projectId, id])
+  @@unique([projectId, sequence])
+}
+
+model Unit {
+  bookings       Booking[]
+  discounts      DiscountRequest[]
+  prices         PriceHistory[]
+  id             Int               @id @default(autoincrement())
+  projectId      Int
+  towerId        Int
+  releasePhaseId Int
+  tower          Tower             @relation(fields: [projectId, towerId], references: [projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  releasePhase   ReleasePhase      @relation(fields: [projectId, releasePhaseId], references: [projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  code           String
+  floorNumber    Int
+  unitNumber     Int
+  bhk            Decimal           @db.Decimal(4, 1)
+  carpetArea     Decimal           @db.Decimal(10, 2)
+  facing         String
+  view           String
+  isCorner       Boolean
+  status         InventoryStatus   @default(BLOCKED)
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @db.Timestamptz(3)
+  holds          UnitHold[]
+
+  @@unique([projectId, code])
+  @@unique([towerId, floorNumber, unitNumber])
+  @@index([projectId, towerId, status])
+  @@index([projectId, releasePhaseId, status])
+}
+
+model UnitHold {
+  buyerPhone   String?
+  heldByUserId Int
+  heldBy       User       @relation(fields: [heldByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  id           Int        @id @default(autoincrement())
+  unitId       Int
+  unit         Unit       @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  expiresAt    DateTime   @db.Timestamptz(3)
+  status       HoldStatus @default(ACTIVE)
+
+  @@unique([unitId], map: "one_active_hold", where: { status: "ACTIVE" })
+  @@index([unitId, status])
+  @@index([status, expiresAt])
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  SALES_REP
+}
+
+model PriceHistory {
+  discounts     DiscountRequest[]
+  id            Int               @id @default(autoincrement())
+  unitId        Int
+  unit          Unit              @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  previousPrice Decimal?          @db.Decimal(30, 2)
+  newPrice      Decimal           @db.Decimal(30, 2)
+  baseRate      Decimal           @db.Decimal(14, 2)
+  context       Json
+  reason        String
+  createdAt     DateTime          @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+
+  @@index([unitId, id])
+}
+
+model TowerRate {
+  id        Int      @id @default(autoincrement())
+  towerId   Int
+  tower     Tower    @relation(fields: [towerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  baseRate  Decimal  @db.Decimal(14, 2)
+  createdAt DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+
+  @@index([towerId, id])
+}
+
+model User {
+  bookings     Booking[]
+  requests     DiscountRequest[] @relation("requester")
+  reviews      DiscountRequest[] @relation("reviewer")
+  id           Int               @id @default(autoincrement())
+  email        String            @unique
+  passwordHash String
+  role         Role
+  holds        UnitHold[]
+}
+
+enum DiscountStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  USED
+  SUPERSEDED
+}
+
+enum DiscountReason {
+  LOYALTY
+  REFERRAL
+  EARLY_PAYMENT
+  NEGOTIATION
+}
+
+model DiscountPolicy {
+  id            Int               @id @default(autoincrement())
+  sales         Decimal           @db.Decimal(5, 2)
+  manager       Decimal           @db.Decimal(5, 2)
+  administrator Decimal           @db.Decimal(5, 2)
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+  requests      DiscountRequest[]
+}
+
+model DiscountRequest {
+  booking     Booking?
+  id          Int            @id @default(autoincrement())
+  deal        String
+  unitId      Int
+  unit        Unit           @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  priceId     Int
+  quote       PriceHistory   @relation(fields: [priceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  policyId    Int
+  policy      DiscountPolicy @relation(fields: [policyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  requesterId Int
+  requester   User           @relation("requester", fields: [requesterId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reviewerId  Int?
+  reviewer    User?          @relation("reviewer", fields: [reviewerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reason      DiscountReason
+  percent     Decimal        @db.Decimal(5, 2)
+  amount      Decimal        @db.Decimal(30, 2)
+  realised    Decimal        @db.Decimal(30, 2)
+  authority   Role?
+  status      DiscountStatus
+  comment     String?
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  reviewedAt  DateTime?      @db.Timestamptz(3)
+  usedAt      DateTime?      @db.Timestamptz(3)
+
+  @@index([status, authority])
+  @@index([requesterId, unitId, deal])
+}
+
+model ChargeRule {
+  id           Int     @id @default(autoincrement())
+  parking      Decimal @db.Decimal(14, 2)
+  gst          Decimal @db.Decimal(5, 2)
+  stamp        Decimal @db.Decimal(5, 2)
+  registration Decimal @db.Decimal(14, 2)
+}
+
+model Booking {
+  id          Int              @id @default(autoincrement())
+  reference   String           @unique
+  unitId      Int
+  unit        Unit             @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  repId       Int
+  rep         User             @relation(fields: [repId], references: [id], onDelete: Restrict)
+  discountId  Int?             @unique
+  discount    DiscountRequest? @relation(fields: [discountId], references: [id], onDelete: Restrict)
+  buyer       Json
+  coApplicant Json?
+  plan        String
+  snapshot    Json
+  bookedAt    DateTime         @default(now()) @db.Timestamptz(3)
+  cancelledAt DateTime?        @db.Timestamptz(3)
+
+  @@unique([unitId], map: "one_active_booking", where: { cancelledAt: null })
+  @@index([bookedAt])
+}
+
+model WebhookOutbox {
+  id            BigInt    @id @default(autoincrement())
+  event         String
+  payload       Json
+  occurredAt    DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+  nextAttemptAt DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+  attempts      Int       @default(0)
+  deliveredAt   DateTime? @db.Timestamptz(3)
+
+  @@index([deliveredAt, nextAttemptAt, id])
+}

@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+*.log
+server/src/generated/prisma/
+/docs/master-development-plan.md
