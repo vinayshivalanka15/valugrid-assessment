@@ -118,6 +118,23 @@ root `.env`: `VG_SEED_ADMIN_PASSWORD`, `VG_SEED_MANAGER_PASSWORD`,
 `VG_SEED_SALES3_PASSWORD`. Do not pass them on the command line. The current
 local demo credentials are kept only in `.env` and are not committed.
 
+**Quick local demo passwords (fresh checkout only).** After copying
+`.env.example` to your ignored local `.env` and configuring the database,
+you can either choose five different memorable passphrases (12+ characters,
+such as the pattern `role-private-word-digits`, not the literal pattern), or
+run this command from the repo root to generate the five role-specific
+passwords in one step. The command refuses to overwrite existing values.
+
+```powershell
+node -e "const fs=require('node:fs'), c=require('node:crypto'); const p='.env'; let s=fs.readFileSync(p,'utf8'); const roles=['ADMIN','MANAGER','SALES1','SALES2','SALES3']; for(const r of roles){const k='VG_SEED_'+r+'_PASSWORD'; const re=new RegExp('^'+k+'=[ \\t]*$','m'); if(!re.test(s))throw Error('Missing or already configured: '+k); s=s.replace(re,k+'=VG-'+r+'-'+c.randomBytes(6).toString('hex'));} fs.writeFileSync(p,s,'utf8');"
+```
+
+Find the generated passwords in the local `.env` file beside the account
+variables listed below. Use them for your local demo, then run the seed.
+Do not open the actual `.env` on a shared screen. No shared/default passwords
+are published in the repository. This is a documentation-only clarification
+after submission; the submitted application itself is unchanged.
+
 ```powershell
 npm.cmd --prefix server run db:seed
 ```
