@@ -226,9 +226,9 @@ Success responses below are abbreviated to the fields relevant to the action.
 | --- | --- | --- |
 | GET /api/health | - | 200 {"status":"ok","service":"valugrid-api"} |
 | GET /api/health/db | - | 200 {"status":"ok","database":"connected"} |
-| POST /api/auth/login | {"email":"vinay@example.com","password":"<local demo password>"} | 200 {"token":"<JWT>","user":{"id":1,"email":"vinay@example.com","role":"ADMIN"}} |
+| POST /api/auth/login | {"email":"admin@example.com","password":"<local demo password>"} | 200 {"token":"<JWT>","user":{"id":1,"email":"admin@example.com","role":"ADMIN"}} |
 | POST /api/auth/logout | - | 204, empty |
-| GET /api/auth/me | - | 200 {"id":1,"email":"vinay@example.com","role":"ADMIN"} |
+| GET /api/auth/me | - | 200 {"id":1,"email":"admin@example.com","role":"ADMIN"} |
 | POST /api/auth/users | {"email":"rep4@example.com","password":"<private passphrase>","role":"SALES_REP"} | 201 {"id":6,"email":"rep4@example.com","role":"SALES_REP"} |
 | GET /api/admin/users | - | 200 [{"id":6,"email":"rep4@example.com","role":"SALES_REP"}] |
 | PATCH /api/admin/users/6 | {"role":"MANAGER"} | 200 {"id":6,"email":"rep4@example.com","role":"MANAGER"} |

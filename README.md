@@ -148,7 +148,7 @@ ladder can be demonstrated live.
 
 | Role | Email | Local password variable |
 | --- | --- | --- |
-| Admin | `vinay@example.com` | `VG_SEED_ADMIN_PASSWORD` |
+| Admin | `admin@example.com` | `VG_SEED_ADMIN_PASSWORD` |
 | Manager | `manager@example.com` | `VG_SEED_MANAGER_PASSWORD` |
 | Sales rep 1 | `sales1@example.com` | `VG_SEED_SALES1_PASSWORD` |
 | Sales rep 2 | `sales2@example.com` | `VG_SEED_SALES2_PASSWORD` |

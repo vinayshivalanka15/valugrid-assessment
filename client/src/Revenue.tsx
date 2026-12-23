@@ -22,7 +22,7 @@ type Week = {
   rows: (Total & { unit: string; rep: string; date: string })[]
 }
 function representativeLabel(email: string) {
-  return email === 'vinay@example.com' || email === 'demo-admin@example.com' ? 'Admin' : email
+  return email === 'admin@example.com' ? 'Admin' : email
 }
 
 function Bars({

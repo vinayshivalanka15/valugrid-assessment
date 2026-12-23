@@ -10,7 +10,7 @@ if (process.env.NODE_ENV === 'production' || !['localhost', '127.0.0.1'].include
 }
 
 const privatePassword = z.string().min(12).refine(v=>Buffer.byteLength(v)<=72)
-const adminAddress = 'vinay@example.com'
+const adminAddress = 'admin@example.com'
 const demoIds = [
  [adminAddress, 'ADMIN', 'VG_SEED_ADMIN_PASSWORD'],
  ['manager@example.com', 'MANAGER', 'VG_SEED_MANAGER_PASSWORD'],

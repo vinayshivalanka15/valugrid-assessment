@@ -118,7 +118,7 @@ export default function Login({ start }: { start: (s: Session) => void }) {
             <summary>Demo accounts</summary>
             <p>Choose an email shortcut, then enter your password.</p>
             {Object.entries({
-              Admin: 'vinay@example.com',
+              Admin: 'admin@example.com',
               Manager: 'manager@example.com',
               'Rep 1': 'sales1@example.com',
               'Rep 2': 'sales2@example.com',
