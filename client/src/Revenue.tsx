@@ -21,6 +21,10 @@ type Week = {
   reasons: Total[]
   rows: (Total & { unit: string; rep: string; date: string })[]
 }
+function representativeLabel(email: string) {
+  return email === 'vinay@example.com' || email === 'demo-admin@example.com' ? 'Admin' : email
+}
+
 function Bars({
   title,
   rows,
@@ -36,7 +40,7 @@ function Bars({
       <h3>{title}</h3>
       {rows.map((r) => (
         <div className="event" key={r.name}>
-          <b>{r.name}</b>
+          <b>{representativeLabel(r.name)}</b>
           <p>
             {inr(r[field])} · {r.count} bookings
           </p>
@@ -47,7 +51,7 @@ function Bars({
           <ProgressBar
             max={max}
             value={Number(r[field])}
-            label={`${r.name}: share of highest ${title.toLowerCase()}`}
+            label={`${representativeLabel(r.name)}: share of highest ${title.toLowerCase()}`}
             tone="revenue"
           />
           {field === 'realised' && <p>Discounts {inr(r.discount)}</p>}
@@ -165,7 +169,7 @@ export function Revenue({ api }: API) {
                         <td>{inr(r.list)}</td>
                         <td>{inr(r.discount)}</td>
                         <td>{inr(r.realised)}</td>
-                        <td>{r.rep}</td>
+                        <td>{representativeLabel(r.rep)}</td>
                       </tr>
                     ))}
                   </tbody>
